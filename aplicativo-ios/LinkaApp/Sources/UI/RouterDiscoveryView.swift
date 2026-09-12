@@ -27,10 +27,10 @@ struct RouterWebView: View {
         Group {
             if let url = url {
                 WebView(url: url)
-                    .navigationTitle("Acesso ao Roteador")
+                    .navigationTitle(copy("router.title", "Router access"))
                     .navigationBarTitleDisplayMode(.inline)
             } else {
-                ProgressView("Carregando...")
+                ProgressView(copy("common.loading", "Loading…"))
             }
         }
         .onAppear {
@@ -38,6 +38,12 @@ struct RouterWebView: View {
                 url = parsedURL
             }
         }
+    }
+
+    private func copy(_ key: String, _ fallback: String) -> String {
+        let locale = LinkaLanguagePreference.currentLocale
+        let bundle = Bundle(path: Bundle.main.path(forResource: locale.identifier, ofType: "lproj") ?? "") ?? .main
+        return bundle.localizedString(forKey: key, value: fallback, table: nil)
     }
 }
 
@@ -48,21 +54,21 @@ struct RouterDiscoveryView: View {
     
     var body: some View {
         List {
-            Section(header: Text("Gateways Encontrados")) {
+            Section(header: Text(copy("router.gateways", "Gateways found"))) {
                 if scanner.isScanning {
                     HStack {
                         ProgressView()
                             .padding(.trailing, 8)
-                        Text("Buscando roteadores...")
+                        Text(copy("router.searching", "Searching for routers…"))
                     }
                 } else if scanner.gateways.isEmpty {
-                    Text("Nenhum roteador encontrado na rede local.")
+                    Text(copy("router.empty", "No router was found on the local network."))
                         .foregroundColor(.secondary)
                 } else {
                     ForEach(scanner.gateways) { gateway in
                         NavigationLink(destination: RouterWebView(ipAddress: gateway.ipAddress)) {
                             VStack(alignment: .leading) {
-                                Text(gateway.manufacturer ?? gateway.hostname ?? "Roteador")
+                                Text(gateway.manufacturer ?? gateway.hostname ?? copy("router.defaultName", "Router"))
                                     .font(.headline)
                                 Text(gateway.ipAddress)
                                     .font(.subheadline)
@@ -73,25 +79,25 @@ struct RouterDiscoveryView: View {
                 }
             }
             
-            Section(header: Text("Acesso Rápido")) {
+            Section(header: Text(copy("router.quickAccess", "Quick access"))) {
                 Button(action: {
                     scanner.startScan()
                 }) {
-                    Text(scanner.isScanning ? "Buscando..." : "Buscar Novamente")
+                    Text(scanner.isScanning ? copy("router.searching", "Searching for routers…") : copy("common.searchAgain", "Search again"))
                 }
                 .disabled(scanner.isScanning)
             }
             
-            Section(header: Text("Gerenciador de Senha do Roteador (Opcional)"), footer: Text("Senha salva de forma segura usando o Keychain do dispositivo.")) {
-                SecureField("Senha do Roteador", text: $savedPassword)
-                Button("Salvar Senha") {
+            Section(header: Text(copy("router.password.title", "Router password manager (optional)")), footer: Text(copy("router.password.footer", "Your password is securely stored in this device's Keychain."))) {
+                SecureField(copy("router.password.field", "Router password"), text: $savedPassword)
+                Button(copy("common.savePassword", "Save password")) {
                     if let data = savedPassword.data(using: .utf8) {
                         KeychainHelper.shared.save(data, service: service, account: "router_admin")
                     }
                 }
             }
         }
-        .navigationTitle("Acesso ao Roteador")
+        .navigationTitle(copy("router.title", "Router access"))
         .onAppear {
             scanner.startScan()
             if let data = KeychainHelper.shared.read(service: service, account: "router_admin"),
@@ -99,6 +105,12 @@ struct RouterDiscoveryView: View {
                 savedPassword = pwd
             }
         }
+    }
+
+    private func copy(_ key: String, _ fallback: String) -> String {
+        let locale = LinkaLanguagePreference.currentLocale
+        let bundle = Bundle(path: Bundle.main.path(forResource: locale.identifier, ofType: "lproj") ?? "") ?? .main
+        return bundle.localizedString(forKey: key, value: fallback, table: nil)
     }
 }
 #endif
