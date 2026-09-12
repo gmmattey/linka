@@ -6,11 +6,16 @@ import MeasurementHistory
 import NetworkCore
 import LinkaModules
 import LinkaAppIntents
+import LinkaWidgetShared
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 @main
 struct LinkaApp: App {
     @StateObject private var entitlements: StoreKitEntitlementProvider
     @AppStorage("appAppearance") private var appAppearance = "system"
+    @AppStorage(LinkaLanguagePreference.storageKey) private var languagePreference = LinkaLanguagePreference.system.rawValue
 
     init() {
         let entitlementProvider = StoreKitEntitlementProvider()
@@ -85,6 +90,7 @@ struct LinkaApp: App {
             MainView()
                 .environmentObject(entitlements)
                 .preferredColorScheme(preferredColorScheme)
+                .environment(\.locale, effectiveLocale)
             .onOpenURL { url in
                 guard url.scheme?.lowercased() == "linka",
                       url.host == "wifi-advanced",
@@ -96,11 +102,26 @@ struct LinkaApp: App {
             }
             .task {
                 await entitlements.refreshSnapshot()
+                syncWidgetLanguagePreference()
             }
+            .onChange(of: languagePreference) { _ in syncWidgetLanguagePreference() }
         }
     }
 
     private var preferredColorScheme: ColorScheme? {
         LinkaAppearancePreference(rawValue: appAppearance)?.colorScheme
+    }
+
+    private var effectiveLocale: Locale {
+        LinkaLanguagePreference.fromStoredValue(languagePreference).locale
+    }
+
+    private func syncWidgetLanguagePreference() {
+        LinkaWidgetShared.writeLanguagePreference(
+            LinkaLanguagePreference.fromStoredValue(languagePreference).rawValue
+        )
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadTimelines(ofKind: LinkaWidgetShared.widgetKind)
+        #endif
     }
 }
